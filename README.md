@@ -16,3 +16,7 @@ The desktop application is built with Tauri, Svelte, and TypeScript. Its Rust ba
 The Flutter Android companion is in [`android-app/`](./android-app/README.md).
 
 Both devices must be connected to the same Wi-Fi network or hotspot. Windows Firewall may ask to allow Connectly to communicate on private networks.
+
+## License
+
+Connectly is licensed under the [MIT License](./LICENSE).
