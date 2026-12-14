@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f5">
+    <title>Connectly</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #17231f; background: #f5f7f5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+      main { width: min(100%, 460px); padding: 30px; border: 1px solid #e1e8e3; border-radius: 24px; background: #fff; box-shadow: 0 18px 60px #193b2910; }
+      .brand { display: flex; align-items: center; gap: 10px; color: #2e7c5b; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .mark { display: block; width: 30px; height: 30px; overflow: hidden; border-radius: 10px; }
+      .mark svg { display: block; width: 100%; height: 100%; }
+      h1 { margin: 24px 0 8px; font-size: clamp(26px, 7vw, 34px); letter-spacing: -.04em; line-height: 1.1; }
+      .muted { color: #708078; line-height: 1.55; }
+      form { margin-top: 24px; }
+      input[type=file] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+      .file-picker { display: grid; min-height: 120px; place-items: center; padding: 20px; border: 1px dashed #9cb8a7; border-radius: 16px; color: #2e7c5b; font-weight: 700; cursor: pointer; }
+      button { width: 100%; margin-top: 16px; padding: 14px 18px; border: 0; border-radius: 12px; color: white; background: #277653; font: inherit; font-weight: 700; cursor: pointer; }
+      button:disabled { opacity: .55; cursor: wait; }
+      progress { width: 100%; margin-top: 16px; accent-color: #277653; }
+      #progress-text { min-height: 20px; margin: 6px 0 0; }
+      .status { min-height: 24px; margin-bottom: 0; color: #277653; }
+      .downloads { display: grid; gap: 10px; margin-top: 24px; }
+      .download { display: flex; justify-content: space-between; gap: 14px; padding: 15px; border: 1px solid #e1e8e3; border-radius: 12px; color: inherit; text-decoration: none; }
+      .download span { overflow-wrap: anywhere; font-weight: 650; }
+      .download small { flex: 0 0 auto; align-self: center; color: #708078; }
+      @media (max-width: 420px) { main { padding: 23px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><span class="mark" aria-hidden="true">{{ICON}}</span> Connectly</div>
+      <h1>{{HEADING}}</h1>
+      <p class="muted">{{DESCRIPTION}}</p>
+      {{CONTENT}}
+    </main>
+    <script>
+      fetch(`/${"{{TOKEN}}"}/status`).catch(() => {});
+      const form = document.querySelector("#upload-form");
+      if (form) {
+        const picker = document.querySelector("#files");
+        const submit = document.querySelector("#submit");
+        const status = document.querySelector("#status");
+        const fileNames = document.querySelector("#file-names");
+        picker.addEventListener("change", () => {
+          fileNames.textContent = picker.files.length
+            ? Array.from(picker.files, (file) => file.name).join(", ")
+            : "No files selected";
+        });
+        function formatBytes(value) {
+          if (value < 1024) return `${value} B`;
+          if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+          if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+          return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+        }
+        function formatEta(seconds) {
+          if (!isFinite(seconds) || seconds < 0) return "";
+          const whole = Math.ceil(seconds);
+          if (whole < 60) return `about ${whole}s left`;
+          return `about ${Math.floor(whole / 60)}m ${String(whole % 60).padStart(2, "0")}s left`;
+        }
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (!picker.files.length) return;
+          submit.disabled = true;
+          status.textContent = "Sending files…";
+          const progress = document.querySelector("#progress");
+          const progressText = document.querySelector("#progress-text");
+          const total = Array.from(picker.files, (file) => file.size).reduce(
+            (sum, size) => sum + size,
+            0,
+          );
+          const startedAt = performance.now();
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `/${"{{TOKEN}}"}/upload`);
+          xhr.upload.onprogress = (event) => {
+            if (!event.lengthComputable) return;
+            const loaded = Math.min(event.loaded, total);
+            const percent = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+            const elapsed = (performance.now() - startedAt) / 1000;
+            const rate = elapsed > 0 ? loaded / elapsed : 0;
+            const eta = rate > 0 ? (total - loaded) / rate : Infinity;
+            progress.hidden = false;
+            progress.value = percent;
+            progressText.textContent =
+              `${percent}% — ${formatBytes(loaded)} of ${formatBytes(total)}` +
+              (isFinite(eta) && loaded < total ? ` — ${formatEta(eta)}` : "");
+          };
+          xhr.onload = () => {
+            submit.disabled = false;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              status.textContent = "Files sent. You can close this page.";
+              progress.hidden = false;
+              progress.value = 100;
+              progressText.textContent = "";
+              form.reset();
+              fileNames.textContent = "No files selected";
+            } else {
+              status.textContent = `Could not send files: ${xhr.responseText || xhr.statusText}`;
+            }
+          };
+          xhr.onerror = () => {
+            submit.disabled = false;
+            status.textContent = "Could not send files: network error";
+          };
+          xhr.send(new FormData(form));
+        });
+      }
+    </script>
+  </body>
+</html>

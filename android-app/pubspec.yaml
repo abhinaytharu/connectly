@@ -1,0 +1,27 @@
+name: connectly_android
+description: Connectly Android - local Wi-Fi file sharing host (Flutter port of the Windows server).
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shelf: ^1.4.2
+  path_provider: ^2.1.4
+  permission_handler: ^11.3.1
+  file_picker: ^13.6.1
+  qr_flutter: ^4.1.0
+  shelf_multipart: ^2.0.2
+  flutter_foreground_task: ^11.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

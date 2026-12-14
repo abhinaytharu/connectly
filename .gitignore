@@ -1,0 +1,16 @@
+.DS_Store
+node_modules
+/build
+/.svelte-kit
+/package
+/src-tauri/target
+/android-app/build
+/android-app/.dart_tool
+/android-app/.flutter-plugins
+/android-app/.flutter-plugins-dependencies
+/android-app/.packages
+.env
+.env.*
+!.env.example
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
