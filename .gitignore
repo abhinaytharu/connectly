@@ -4,6 +4,7 @@ node_modules
 /.svelte-kit
 /package
 /src-tauri/target
+/connectly.apk
 /android-app/build
 /android-app/.dart_tool
 /android-app/.flutter-plugins
